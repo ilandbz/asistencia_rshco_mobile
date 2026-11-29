@@ -17,6 +17,11 @@ class AppConfig {
   }
 
   static const String appName = 'RSHCO Asistencia';
+  static const String appVersion = '1.0.3';
+  static const int buildNumber = 3;
+  static const String clientIdentifier = 'rshco_mobile_v1';
+  static const String githubRepo = 'ilandbz/asistencia_rshco_mobile';
+
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 90);
 

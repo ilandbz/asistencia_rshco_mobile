@@ -14,20 +14,26 @@ class AppException implements Exception {
 }
 
 class NetworkException extends AppException {
-  NetworkException({String message = 'Sin conexión a Internet. Verifique su red móvil o Wi-Fi.'})
-      : super(message: message, statusCode: 0);
+  NetworkException({super.message = 'Sin conexión a Internet. Verifique su red móvil o Wi-Fi.'})
+      : super(statusCode: 0);
 }
 
 class UnauthorizedException extends AppException {
-  UnauthorizedException({String message = 'Su sesión ha expirado o las credenciales son inválidas.'})
-      : super(message: message, statusCode: 401);
+  UnauthorizedException({super.message = 'Su sesión ha expirado o las credenciales son inválidas.'})
+      : super(statusCode: 401);
+}
+
+class UpgradeRequiredException extends AppException {
+  UpgradeRequiredException({
+    super.message = 'Esta versión de la aplicación ha quedado inactiva. Por favor actualice a la versión más reciente.',
+  }) : super(statusCode: 426);
 }
 
 class ValidationException extends AppException {
   ValidationException({
-    required String message,
+    required super.message,
     Map<String, dynamic>? errors,
-  }) : super(message: message, statusCode: 422, validationErrors: errors);
+  }) : super(statusCode: 422, validationErrors: errors);
 
   /// Obtiene el primer mensaje de error para mostrar en toasts o banners rápidos
   String get firstErrorMessage {
@@ -41,11 +47,10 @@ class ValidationException extends AppException {
 }
 
 class ServerException extends AppException {
-  ServerException({String message = 'Error interno en los servidores de RSHCO. Intente más tarde.'})
-      : super(message: message, statusCode: 500);
+  ServerException({super.message = 'Error interno en los servidores de RSHCO. Intente más tarde.'})
+      : super(statusCode: 500);
 }
 
 class UnknownException extends AppException {
-  UnknownException({String message = 'Ocurrió un error inesperado al procesar la solicitud.'})
-      : super(message: message);
+  UnknownException({super.message = 'Ocurrió un error inesperado al procesar la solicitud.'});
 }
