@@ -26,6 +26,10 @@ class DioClient {
         receiveTimeout: AppConfig.receiveTimeout,
         headers: {
           'Accept': 'application/json',
+          'X-App-Version': AppConfig.appVersion,
+          'X-App-Build': AppConfig.buildNumber.toString(),
+          'X-App-Client': AppConfig.clientIdentifier,
+          'User-Agent': '${AppConfig.appName}/${AppConfig.appVersion} (Android)',
         },
       ),
     );
@@ -113,6 +117,8 @@ class DioClient {
 
         if (statusCode == 401) {
           return UnauthorizedException(message: serverMessage);
+        } else if (statusCode == 426) {
+          return UpgradeRequiredException(message: serverMessage);
         } else if (statusCode == 422) {
           return ValidationException(
             message: serverMessage,

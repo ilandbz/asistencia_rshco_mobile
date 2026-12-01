@@ -28,11 +28,11 @@ final currentFilterProvider = StateProvider<MonthYearFilter>((ref) {
   return MonthYearFilter(mes: now.month, anio: now.year);
 });
 
-// Proveedor para Rol Mensual
+// Proveedor para Rol Mensual (Estrictamente restringido al mes en curso por confidencialidad)
 final rolMensualProvider = FutureProvider.autoDispose<RolMensual>((ref) async {
   final repo = ref.watch(asistenciaRepositoryProvider);
-  final filter = ref.watch(currentFilterProvider);
-  return await repo.getRolMensual(mes: filter.mes, anio: filter.anio);
+  final now = DateTime.now();
+  return await repo.getRolMensual(mes: now.month, anio: now.year);
 });
 
 // Proveedor para Resumen de Faltas y Tardanzas

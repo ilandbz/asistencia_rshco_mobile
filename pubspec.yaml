@@ -1,7 +1,11 @@
 name: asistencia_rshco_mobile
 description: "Aplicación móvil oficial de la Red de Salud Huánuco (RSHCO) para gestión de asistencia, turnos y permisos del personal de salud."
 publish_to: "none"
+<<<<<<< HEAD
 version: 1.0.2+3
+=======
+version: 1.0.3+3
+>>>>>>> d40d6a67bd6d7ff087e94e1c714bd308213f75bf
 
 environment:
   sdk: ^3.5.0
@@ -30,7 +34,7 @@ dependencies:
   shared_preferences: ^2.3.2
 
   # --- Forms, Validation & Utilities ---
-  intl: 0.20.3
+  intl: ^0.20.2
   equatable: ^2.0.5
 
   # --- Media, Files & Camera ---

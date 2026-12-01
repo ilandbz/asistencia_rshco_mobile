@@ -16,7 +16,7 @@ class RolMesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final filter = ref.watch(currentFilterProvider);
+    final now = DateTime.now();
     final rolAsync = ref.watch(rolMensualProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -33,9 +33,9 @@ class RolMesScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          // 1. Selector de Mes y Año
+          // 1. Cabecera Fija del Mes en Curso (Protección de Confidencialidad)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E293B) : Colors.white,
               border: Border(
@@ -45,53 +45,69 @@ class RolMesScreen extends ConsumerWidget {
               ),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: Icon(
-                    Icons.chevron_left_rounded,
-                    size: 28,
-                    color: isDark ? const Color(0xFFF8FAFC) : AppColors.primary,
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.08),
+                    shape: BoxShape.circle,
                   ),
-                  onPressed: () {
-                    final prevMes = filter.mes == 1 ? 12 : filter.mes - 1;
-                    final prevAnio = filter.mes == 1 ? filter.anio - 1 : filter.anio;
-                    ref.read(currentFilterProvider.notifier).state =
-                        MonthYearFilter(mes: prevMes, anio: prevAnio);
-                  },
+                  child: Icon(
+                    Icons.calendar_month_rounded,
+                    size: 22,
+                    color: isDark ? const Color(0xFF38BDF8) : AppColors.primary,
+                  ),
                 ),
+                const SizedBox(width: 12),
                 Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${meses[filter.mes - 1]} ${filter.anio}',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? const Color(0xFF38BDF8) : AppColors.primary,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${meses[now.month - 1]} ${now.year}',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? const Color(0xFF38BDF8) : AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF0369A1).withOpacity(0.4)
+                                : AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF38BDF8).withOpacity(0.3)
+                                  : AppColors.primary.withOpacity(0.2),
+                            ),
+                          ),
+                          child: Text(
+                            'Mes en Curso',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? const Color(0xFF38BDF8) : AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Programación de turnos del personal',
+                      'Programación vigente del personal',
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary,
                       ),
                     ),
                   ],
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 28,
-                    color: isDark ? const Color(0xFFF8FAFC) : AppColors.primary,
-                  ),
-                  onPressed: () {
-                    final nextMes = filter.mes == 12 ? 1 : filter.mes + 1;
-                    final nextAnio = filter.mes == 12 ? filter.anio + 1 : filter.anio;
-                    ref.read(currentFilterProvider.notifier).state =
-                        MonthYearFilter(mes: nextMes, anio: nextAnio);
-                  },
                 ),
               ],
             ),
