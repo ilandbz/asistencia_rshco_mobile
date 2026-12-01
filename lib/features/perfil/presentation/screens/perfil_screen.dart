@@ -20,6 +20,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
   bool _obscureActual = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _isChangingPassword = false;
 
   @override
   void dispose() {
@@ -29,31 +30,136 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
     super.dispose();
   }
 
-  void _guardarNuevaContrasena() {
-    showDialog(
+  Future<void> _guardarNuevaContrasena() async {
+    final actual = _actualPasswordController.text.trim();
+    final nueva = _newPasswordController.text.trim();
+    final confirm = _confirmPasswordController.text.trim();
+
+    if (actual.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor, ingresa tu contraseña actual.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    if (nueva.isEmpty || nueva.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La nueva contraseña debe tener al menos 6 caracteres.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    if (nueva != confirm) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La confirmación de la nueva contraseña no coincide.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    if (nueva == actual) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La nueva contraseña no puede ser igual a la actual.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    // Confirmación del usuario
+    final quiereCambiar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: const [
-            Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 24),
+            Icon(Icons.lock_reset_rounded, color: AppColors.primary, size: 24),
             SizedBox(width: 8),
-            Text('Cambio de Contraseña', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Confirmar Cambio', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const Text(
-          'La actualización de credenciales desde el dispositivo móvil se habilitará en la siguiente actualización del sistema.\n\nPor el momento, puedes comunicarte con el área de Informática o soporte para gestionar tu clave.',
-          style: TextStyle(fontSize: 13, height: 1.4),
+          '¿Estás seguro de que deseas actualizar tu contraseña de acceso?',
+          style: TextStyle(fontSize: 14),
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Entendido'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirmar'),
           ),
         ],
       ),
     );
+
+    if (quiereCambiar != true || !mounted) return;
+
+    setState(() => _isChangingPassword = true);
+
+    try {
+      final mensaje = await ref.read(authControllerProvider.notifier).cambiarPassword(
+        passwordActual: actual,
+        passwordNuevo: nueva,
+        passwordNuevoConfirmation: confirm,
+      );
+
+      if (!mounted) return;
+
+      _actualPasswordController.clear();
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: const [
+              Icon(Icons.check_circle_rounded, color: AppColors.success, size: 24),
+              SizedBox(width: 8),
+              Text('Éxito', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Text(
+            mensaje,
+            style: const TextStyle(fontSize: 14),
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Aceptar'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColors.error,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isChangingPassword = false);
+      }
+    }
   }
 
   @override
@@ -301,9 +407,15 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
-                      icon: const Icon(Icons.save_rounded, size: 18),
-                      label: const Text('Actualizar Contraseña'),
-                      onPressed: _guardarNuevaContrasena,
+                      icon: _isChangingPassword
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.save_rounded, size: 18),
+                      label: Text(_isChangingPassword ? 'Actualizando...' : 'Actualizar Contraseña'),
+                      onPressed: _isChangingPassword ? null : _guardarNuevaContrasena,
                     ),
                   ),
                 ],

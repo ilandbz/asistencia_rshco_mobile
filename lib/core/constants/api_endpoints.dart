@@ -3,6 +3,8 @@ class ApiEndpoints {
   static const String login = '/login';
   static const String logout = '/logout';
   static const String perfil = '/perfil';
+  static const String cambiarPassword = '/cambiar-password';
+  static const String appVersion = '/app-version';
 
   // Asistencia & Turnos
   static const String asistenciaHoy = '/asistencia/hoy';

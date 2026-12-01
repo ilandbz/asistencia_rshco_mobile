@@ -3,10 +3,80 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cascade_transition.dart';
+import '../../../../core/services/app_update_service.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _comprobarActualizaciones();
+    });
+  }
+
+  Future<void> _comprobarActualizaciones() async {
+    final updateService = ref.read(appUpdateServiceProvider);
+    final versionInfo = await updateService.checkUpdate();
+    if (versionInfo != null && mounted) {
+      updateService.showUpdateDialog(context, versionInfo);
+      return;
+    }
+
+    // Si no hay actualización pendiente, verificar si tiene la clave por defecto (DNI)
+    _verificarClavePorDefecto();
+  }
+
+  Future<void> _verificarClavePorDefecto() async {
+    final authCtrl = ref.read(authControllerProvider.notifier);
+    final esDefecto = await authCtrl.tieneClavePorDefecto();
+    if (esDefecto && mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Row(
+            children: const [
+              Icon(Icons.shield_rounded, color: AppColors.error, size: 26),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Cambio de Clave Requerido',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Por motivos de seguridad institucional, debes cambiar tu contraseña inicial (DNI) por una clave personal antes de continuar utilizando la aplicación.',
+            style: TextStyle(fontSize: 13.5, height: 1.4),
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push('/perfil');
+              },
+              child: const Text('Ir a Mi Perfil y Cambiar Clave'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
 
   String _obtenerSaludo() {
     final hora = DateTime.now().hour;
@@ -20,7 +90,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final personal = authState.personal;
     final themeMode = ref.watch(themeModeProvider);
@@ -254,18 +324,20 @@ class HomeScreen extends ConsumerWidget {
                   description: 'Calendario y turnos',
                   onTap: () => context.push('/rol-mes'),
                 ),
-                _buildSquareModuleCard(
-                  context: context,
-                  icon: Icons.published_with_changes_rounded,
-                  color: AppColors.turnoTarde,
-                  lightBg: const Color(0xFFFFF7ED),
-                  lightBorder: const Color(0xFFFED7AA),
-                  darkBg: const Color(0xFF2B1D16),
-                  darkBorder: const Color(0xFF9A3412),
-                  title: 'Cambio de Turno',
-                  description: 'Permutas entre colegas',
-                  onTap: () => context.push('/cambio-turno'),
-                ),
+                // Ocultar módulo Cambio de Turno si el personal es administrativo
+                if (personal?.esAdministrativo != true)
+                  _buildSquareModuleCard(
+                    context: context,
+                    icon: Icons.published_with_changes_rounded,
+                    color: AppColors.turnoTarde,
+                    lightBg: const Color(0xFFFFF7ED),
+                    lightBorder: const Color(0xFFFED7AA),
+                    darkBg: const Color(0xFF2B1D16),
+                    darkBorder: const Color(0xFF9A3412),
+                    title: 'Cambio de Turno',
+                    description: 'Permutas entre colegas',
+                    onTap: () => context.push('/cambio-turno'),
+                  ),
                 _buildSquareModuleCard(
                   context: context,
                   icon: Icons.assignment_rounded,

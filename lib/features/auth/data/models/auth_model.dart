@@ -70,6 +70,16 @@ class Personal extends Equatable {
 
   String get nombreCompleto => '$nombres $apellidoPaterno $apellidoMaterno'.trim();
 
+  /// Determina si el personal pertenece al régimen/tipo administrativo
+  bool get esAdministrativo {
+    final tipo = (tipoTrabajador ?? '').toUpperCase().trim();
+    final car = (cargo ?? '').toUpperCase().trim();
+    final serv = (servicio ?? '').toUpperCase().trim();
+    return tipo.contains('ADMIN') ||
+        car.contains('ADMIN') ||
+        serv.contains('ADMIN');
+  }
+
   factory Personal.fromJson(Map<String, dynamic> json) {
     // Si viene anidado en personal, data o trabajador
     final Map<String, dynamic> map = json['personal'] is Map<String, dynamic>
@@ -141,13 +151,35 @@ class Personal extends Equatable {
     final String? mail = map['email']?.toString() ?? map['correo']?.toString() ?? json['email']?.toString();
 
     // Nombres y apellidos
-    final String nom = map['nombres']?.toString() ?? map['nombre']?.toString() ?? '';
-    final String pat = map['apellido_paterno']?.toString() ?? map['paterno']?.toString() ?? '';
-    final String mat = map['apellido_materno']?.toString() ?? map['materno']?.toString() ?? '';
+    String nom = map['nombres']?.toString() ?? map['nombre']?.toString() ?? '';
+    String pat = map['apellido_paterno']?.toString() ?? map['paterno']?.toString() ?? '';
+    String mat = map['apellido_materno']?.toString() ?? map['materno']?.toString() ?? '';
+
+    // Soporte para campo unificado 'apenom' (ej: "PEREZ ROJAS JUAN CARLOS")
+    if (nom.isEmpty && pat.isEmpty && map['apenom'] != null) {
+      final apenom = map['apenom'].toString().trim();
+      final partes = apenom.split(' ');
+      if (partes.length >= 3) {
+        pat = partes[0];
+        mat = partes[1];
+        nom = partes.sublist(2).join(' ');
+      } else if (partes.length == 2) {
+        pat = partes[0];
+        nom = partes[1];
+      } else {
+        nom = apenom;
+      }
+    }
+
+    final String doc = map['dni']?.toString() ??
+        map['numero_dni']?.toString() ??
+        map['numero_documento']?.toString() ??
+        map['documento']?.toString() ??
+        '';
 
     return Personal(
       id: map['id'] is int ? map['id'] : int.tryParse(map['id']?.toString() ?? '0') ?? 0,
-      dni: map['dni']?.toString() ?? map['numero_documento']?.toString() ?? map['documento']?.toString() ?? '',
+      dni: doc,
       nombres: nom,
       apellidoPaterno: pat,
       apellidoMaterno: mat,

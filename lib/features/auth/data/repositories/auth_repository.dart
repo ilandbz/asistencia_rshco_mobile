@@ -24,6 +24,12 @@ abstract class AuthRepository {
   Future<void> logout();
   Future<bool> isAuthenticated();
   Future<Personal?> getLocalPersonal();
+  Future<bool> tieneClavePorDefecto();
+  Future<String> cambiarPassword({
+    required String passwordActual,
+    required String passwordNuevo,
+    required String passwordNuevoConfirmation,
+  });
 }
 
 class AuthRepositoryImpl implements AuthRepository {
@@ -57,6 +63,13 @@ class AuthRepositoryImpl implements AuthRepository {
 
     // Guardar token en secure storage
     await storageService.saveToken(authResponse.token);
+
+    // Si la contraseña ingresada es idéntica al DNI, marcar que tiene la clave por defecto
+    if (password.trim() == dniTrim) {
+      await storageService.setClavePorDefecto(true);
+    } else {
+      await storageService.setClavePorDefecto(false);
+    }
 
     if (authResponse.user != null) {
       await storageService.saveUserData(jsonEncode(authResponse.user!.toJson()));
@@ -127,5 +140,37 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<bool> tieneClavePorDefecto() async {
+    return await storageService.esClavePorDefecto();
+  }
+
+  @override
+  Future<String> cambiarPassword({
+    required String passwordActual,
+    required String passwordNuevo,
+    required String passwordNuevoConfirmation,
+  }) async {
+    final response = await dioClient.post(
+      ApiEndpoints.cambiarPassword,
+      data: {
+        'password_actual': passwordActual,
+        'password_nuevo': passwordNuevo,
+        'password_nuevo_confirmation': passwordNuevoConfirmation,
+        // Compatibilidad con variaciones comunes en controladores
+        'current_password': passwordActual,
+        'password': passwordNuevo,
+        'password_confirmation': passwordNuevoConfirmation,
+      },
+    );
+
+    final data = response.data;
+    await storageService.setClavePorDefecto(false);
+    if (data is Map<String, dynamic> && data['message'] != null) {
+      return data['message'].toString();
+    }
+    return 'Contraseña actualizada exitosamente.';
   }
 }

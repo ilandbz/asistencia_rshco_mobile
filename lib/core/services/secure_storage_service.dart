@@ -46,6 +46,15 @@ class SecureStorageService {
     return await _storage.read(key: AppConfig.keyPersonalData);
   }
 
+  Future<void> setClavePorDefecto(bool esDefecto) async {
+    await _storage.write(key: 'clave_es_defecto', value: esDefecto ? 'true' : 'false');
+  }
+
+  Future<bool> esClavePorDefecto() async {
+    final val = await _storage.read(key: 'clave_es_defecto');
+    return val == 'true';
+  }
+
   Future<void> clearAll() async {
     await _storage.deleteAll();
   }

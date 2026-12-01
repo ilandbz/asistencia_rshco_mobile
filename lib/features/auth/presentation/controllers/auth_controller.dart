@@ -93,4 +93,31 @@ class AuthController extends StateNotifier<AuthState> {
     await _authRepository.logout();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
+
+  /// Verifica si el usuario actual sigue teniendo como clave su DNI
+  Future<bool> tieneClavePorDefecto() async {
+    return await _authRepository.tieneClavePorDefecto();
+  }
+
+  /// Cambiar contraseña del usuario autenticado
+  Future<String> cambiarPassword({
+    required String passwordActual,
+    required String passwordNuevo,
+    required String passwordNuevoConfirmation,
+  }) async {
+    try {
+      final msg = await _authRepository.cambiarPassword(
+        passwordActual: passwordActual,
+        passwordNuevo: passwordNuevo,
+        passwordNuevoConfirmation: passwordNuevoConfirmation,
+      );
+      return msg;
+    } on ValidationException catch (e) {
+      throw AppException(message: e.firstErrorMessage);
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw AppException(message: 'Error al cambiar contraseña: ${e.toString()}');
+    }
+  }
 }
